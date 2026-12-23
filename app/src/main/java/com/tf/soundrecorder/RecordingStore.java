@@ -23,7 +23,7 @@ import java.util.List;
  */
 final class RecordingStore {
 
-    static final String RELATIVE_PATH = Environment.DIRECTORY_MUSIC + "/SoundRecorder";
+    static final String RELATIVE_PATH = Environment.DIRECTORY_MUSIC + "/TFSoundRecorder";
 
     static final class Item {
         long id;

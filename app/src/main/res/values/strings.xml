@@ -24,10 +24,10 @@
 
     <string name="hint_system">提示：系统声音只能录到允许被录制的 App 的声音（游戏、音乐、视频类通常可以，部分受版权保护的 App 会静音）。</string>
     <string name="hint_app">提示：点击开始后，在系统弹窗中选择「单个应用」，并选中你要录制的 App。</string>
-    <string name="hint_default">录音格式为 WAV（44.1kHz 立体声），录制结束后文件会保存到系统音乐目录下的 SoundRecorder 文件夹。</string>
+    <string name="hint_default">录音格式为 WAV（44.1kHz 立体声），录制结束后文件会保存到系统音乐目录下的 TFSoundRecorder 文件夹。</string>
 
     <string name="recordings">录音文件</string>
-    <string name="save_location">已保存到 音乐/SoundRecorder</string>
+    <string name="save_location">已保存到 音乐/TFSoundRecorder</string>
     <string name="empty_list">还没有录音文件</string>
 
     <string name="action_play">播放</string>

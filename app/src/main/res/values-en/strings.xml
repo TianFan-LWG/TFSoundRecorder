@@ -24,10 +24,10 @@
 
     <string name="hint_system">Note: only apps that allow capture can be recorded (games, music and video apps usually work; some DRM-protected apps stay silent).</string>
     <string name="hint_app">Tip: after you tap Start, choose a single app in the system dialog and pick the app to record.</string>
-    <string name="hint_default">Recordings are saved as WAV (44.1 kHz stereo) into the Music/SoundRecorder folder.</string>
+    <string name="hint_default">Recordings are saved as WAV (44.1 kHz stereo) into the Music/TFSoundRecorder folder.</string>
 
     <string name="recordings">Recordings</string>
-    <string name="save_location">Saved to Music/SoundRecorder</string>
+    <string name="save_location">Saved to Music/TFSoundRecorder</string>
     <string name="empty_list">No recordings yet</string>
 
     <string name="action_play">Play</string>
