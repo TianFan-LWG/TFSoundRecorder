@@ -77,6 +77,11 @@ public class RecordingService extends Service {
     }
 
     @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(LocaleHelper.wrap(base));
+    }
+
+    @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null) {
             return START_NOT_STICKY;
@@ -151,8 +156,12 @@ public class RecordingService extends Service {
 
         tempFile = new File(getCacheDir(), "recording_" + System.currentTimeMillis() + ".wav");
 
+        int quality = Prefs.quality(this);
+        int sampleRate = Prefs.sampleRate(quality);
+        int channels = Prefs.channels(quality);
+
         executor.execute(() -> {
-            AudioCapture engine = new AudioCapture(this, mode, projection, tempFile);
+            AudioCapture engine = new AudioCapture(this, mode, projection, tempFile, sampleRate, channels);
             try {
                 engine.start();
             } catch (Throwable t) {
@@ -169,6 +178,7 @@ public class RecordingService extends Service {
             }
             capture = engine;
             RecorderState.setRecording(true);
+            RecordingTileService.requestRefresh(this);
             updateNotification(getString(R.string.notification_recording, "00:00"));
             handler.post(ticker);
         });
@@ -209,6 +219,7 @@ public class RecordingService extends Service {
         }
 
         RecorderState.setRecording(false);
+        RecordingTileService.requestRefresh(this);
         if (uri != null) {
             RecorderState.postMessage(getString(R.string.msg_saved, fileName));
         } else {
@@ -233,6 +244,7 @@ public class RecordingService extends Service {
             tempFile = null;
         }
         RecorderState.postError(message);
+        RecordingTileService.requestRefresh(this);
         releaseWakeLock();
         stopForeground(STOP_FOREGROUND_REMOVE);
         stopSelf();

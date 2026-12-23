@@ -16,12 +16,9 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * 采集引擎：系统声音（AudioPlaybackCapture）、麦克风，以及两者的混音。
- * 输出统一为 44100Hz / 双声道 / 16bit PCM 的 WAV 文件。
+ * 输出 16bit PCM 的 WAV 文件，采样率与声道数由「录制质量」设置决定。
  */
 final class AudioCapture {
-
-    static final int SAMPLE_RATE = 44100;
-    static final int OUT_CHANNELS = 2;
 
     private static final int FRAMES_PER_READ = 1024;
     private static final float MIX_GAIN = 0.85f;
@@ -31,6 +28,8 @@ final class AudioCapture {
     private final int mode;
     private final MediaProjection projection;
     private final File outputFile;
+    private final int sampleRate;
+    private final int outChannels;
 
     private final ArrayBlockingQueue<short[]> systemQueue = new ArrayBlockingQueue<>(QUEUE_CAPACITY);
     private final ArrayBlockingQueue<short[]> micQueue = new ArrayBlockingQueue<>(QUEUE_CAPACITY);
@@ -46,11 +45,14 @@ final class AudioCapture {
     private volatile boolean running;
     private volatile long framesWritten;
 
-    AudioCapture(Context context, int mode, MediaProjection projection, File outputFile) {
+    AudioCapture(Context context, int mode, MediaProjection projection, File outputFile,
+                 int sampleRate, int outChannels) {
         this.context = context;
         this.mode = mode;
         this.projection = projection;
         this.outputFile = outputFile;
+        this.sampleRate = sampleRate;
+        this.outChannels = outChannels;
     }
 
     boolean needsSystem() {
@@ -79,7 +81,7 @@ final class AudioCapture {
                     throw new IllegalStateException(context.getString(R.string.err_mic_init));
                 }
             }
-            writer = new WavWriter(outputFile, SAMPLE_RATE, OUT_CHANNELS);
+            writer = new WavWriter(outputFile, sampleRate, outChannels);
         } catch (Exception e) {
             releaseRecorders();
             if (writer != null) {
@@ -153,7 +155,7 @@ final class AudioCapture {
 
         AudioFormat format = new AudioFormat.Builder()
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                .setSampleRate(SAMPLE_RATE)
+                .setSampleRate(sampleRate)
                 .setChannelMask(AudioFormat.CHANNEL_IN_STEREO)
                 .build();
 
@@ -169,7 +171,7 @@ final class AudioCapture {
     private AudioRecord createMicRecord() {
         AudioFormat format = new AudioFormat.Builder()
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                .setSampleRate(SAMPLE_RATE)
+                .setSampleRate(sampleRate)
                 .setChannelMask(AudioFormat.CHANNEL_IN_MONO)
                 .build();
 
@@ -183,9 +185,9 @@ final class AudioCapture {
     }
 
     private int bufferSize(int channelMask) {
-        int min = AudioRecord.getMinBufferSize(SAMPLE_RATE, channelMask, AudioFormat.ENCODING_PCM_16BIT);
+        int min = AudioRecord.getMinBufferSize(sampleRate, channelMask, AudioFormat.ENCODING_PCM_16BIT);
         if (min <= 0) {
-            min = SAMPLE_RATE;
+            min = sampleRate;
         }
         return Math.max(min * 2, FRAMES_PER_READ * 4 * 2);
     }
@@ -214,7 +216,7 @@ final class AudioCapture {
     private void writeLoop() {
         boolean useSystem = needsSystem();
         boolean useMic = needsMic();
-        short[] out = new short[FRAMES_PER_READ * 2];
+        short[] out = new short[FRAMES_PER_READ * outChannels];
         try {
             while (true) {
                 boolean drained = !running && activePumps.get() == 0 && systemQueue.isEmpty() && micQueue.isEmpty();
@@ -248,8 +250,8 @@ final class AudioCapture {
                 if (frames <= 0) {
                     continue;
                 }
-                if (out.length < frames * 2) {
-                    out = new short[frames * 2];
+                if (out.length < frames * outChannels) {
+                    out = new short[frames * outChannels];
                 }
 
                 for (int f = 0; f < frames; f++) {
@@ -264,11 +266,16 @@ final class AudioCapture {
                         left += m;
                         right += m;
                     }
-                    out[f * 2] = toPcm16(left);
-                    out[f * 2 + 1] = toPcm16(right);
+                    if (outChannels == 1) {
+                        // 单声道：左右声道取平均，避免下混后削波
+                        out[f] = toPcm16((left + right) * 0.5f);
+                    } else {
+                        out[f * 2] = toPcm16(left);
+                        out[f * 2 + 1] = toPcm16(right);
+                    }
                 }
 
-                writer.write(out, frames * 2);
+                writer.write(out, frames * outChannels);
                 framesWritten += frames;
             }
         } catch (Exception ignored) {

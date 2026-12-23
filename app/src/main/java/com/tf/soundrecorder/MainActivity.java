@@ -3,6 +3,7 @@ package com.tf.soundrecorder;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
@@ -46,6 +47,7 @@ public class MainActivity extends Activity implements RecorderState.Listener {
     private LinearLayout listContainer;
 
     private int mode = RecorderState.MODE_SYSTEM;
+    private String appliedLanguage = Prefs.LANGUAGE_SYSTEM;
 
     private MediaPlayer player;
     private TextView playingButton;
@@ -61,6 +63,12 @@ public class MainActivity extends Activity implements RecorderState.Listener {
             }
         }
     };
+
+    @Override
+    protected void attachBaseContext(Context newBase) {
+        appliedLanguage = Prefs.language(newBase);
+        super.attachBaseContext(LocaleHelper.wrap(newBase));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -89,13 +97,20 @@ public class MainActivity extends Activity implements RecorderState.Listener {
         cardApp.setOnClickListener(v -> onModeSelected(RecorderState.MODE_APP));
 
         recordButton.setOnClickListener(v -> onRecordButtonClicked());
+        findViewById(R.id.btn_settings).setOnClickListener(v ->
+                startActivity(new Intent(this, SettingsActivity.class)));
 
-        selectMode(RecorderState.MODE_SYSTEM);
+        selectMode(Prefs.mode(this));
     }
 
     @Override
     protected void onStart() {
         super.onStart();
+        // Android 13 以下语言由本应用自行处理，从设置页返回时需要重建界面
+        if (!appliedLanguage.equals(Prefs.language(this))) {
+            recreate();
+            return;
+        }
         RecorderState.setListener(this);
         updateUi();
         refreshList();
@@ -150,6 +165,7 @@ public class MainActivity extends Activity implements RecorderState.Listener {
 
     private void selectMode(int selected) {
         mode = selected;
+        Prefs.setMode(this, selected);
         for (int i = 0; i < modeCards.size(); i++) {
             modeCards.get(i).setSelected(i == selected);
         }

@@ -24,7 +24,32 @@
 
     <string name="hint_system">提示：系统声音只能录到允许被录制的 App 的声音（游戏、音乐、视频类通常可以，部分受版权保护的 App 会静音）。</string>
     <string name="hint_app">提示：点击开始后，在系统弹窗中选择「单个应用」，并选中你要录制的 App。</string>
-    <string name="hint_default">录音格式为 WAV（44.1kHz 立体声），录制结束后文件会保存到系统音乐目录下的 TFSoundRecorder 文件夹。</string>
+    <string name="hint_default">录音格式为 WAV，采样率与声道由「设置 - 录制质量」决定；录制结束后文件会保存到系统音乐目录下的 TFSoundRecorder 文件夹。</string>
+
+    <string name="settings">设置</string>
+    <string name="settings_title">设置</string>
+    <string name="back">返回</string>
+
+    <string name="language">语言</string>
+    <string name="language_system">跟随系统</string>
+    <string name="language_system_desc">与手机的系统语言保持一致</string>
+    <string name="language_zh">简体中文</string>
+    <string name="language_zh_desc">界面文字使用简体中文</string>
+    <string name="language_en">English</string>
+    <string name="language_en_desc">界面文字使用英文</string>
+
+    <string name="recording_quality">录制质量</string>
+    <string name="quality_standard_title">标准</string>
+    <string name="quality_standard_desc">44.1 kHz · 16 位 · 立体声 · 约 1411 kbps</string>
+    <string name="quality_high_title">高质量</string>
+    <string name="quality_high_desc">48 kHz · 16 位 · 立体声 · 约 1536 kbps，文件最大、细节最多</string>
+    <string name="quality_compact_title">小体积</string>
+    <string name="quality_compact_desc">44.1 kHz · 16 位 · 单声道 · 约 706 kbps，体积约为立体声的一半</string>
+    <string name="quality_note">所选质量在开始录音时生效，只影响之后的新录音，已有录音不受影响。文件格式统一为 WAV。</string>
+
+    <string name="tile_label_record">录音</string>
+    <string name="tile_label_stop">停止录音</string>
+    <string name="tile_need_permission">请先打开一次本应用并允许录音权限，快捷磁贴才能使用</string>
 
     <string name="recordings">录音文件</string>
     <string name="save_location">已保存到 音乐/TFSoundRecorder</string>

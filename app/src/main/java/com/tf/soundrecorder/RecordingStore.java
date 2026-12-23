@@ -31,11 +31,10 @@ final class RecordingStore {
         String name;
         long size;
         long dateAdded;
+        long durationMs;
 
         long durationMs() {
-            long dataBytes = Math.max(0L, size - 44L);
-            long frames = dataBytes / (2L * 2L);
-            return frames * 1000L / AudioCapture.SAMPLE_RATE;
+            return durationMs;
         }
     }
 
@@ -101,12 +100,59 @@ final class RecordingStore {
                 item.size = cursor.getLong(2);
                 item.dateAdded = cursor.getLong(3);
                 item.uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, item.id);
+                item.durationMs = readDurationMs(context, item.uri, item.size);
                 items.add(item);
             }
         } catch (Exception ignored) {
             // 查询失败时返回空列表
         }
         return items;
+    }
+
+    /**
+     * 通过 WAV 文件头解析时长：不同录制质量的采样率与声道数不同，
+     * 不能再按固定格式（44.1kHz 立体声）用文件大小反推。
+     */
+    private static long readDurationMs(Context context, Uri uri, long size) {
+        try (InputStream in = context.getContentResolver().openInputStream(uri)) {
+            if (in == null) {
+                return fallbackDurationMs(size);
+            }
+            byte[] header = new byte[64];
+            int read = 0;
+            while (read < header.length) {
+                int count = in.read(header, read, header.length - read);
+                if (count <= 0) {
+                    break;
+                }
+                read += count;
+            }
+            if (read < 44) {
+                return fallbackDurationMs(size);
+            }
+            int channels = (header[22] & 0xff) | ((header[23] & 0xff) << 8);
+            int sampleRate = (header[24] & 0xff)
+                    | ((header[25] & 0xff) << 8)
+                    | ((header[26] & 0xff) << 16)
+                    | ((header[27] & 0xff) << 24);
+            long dataSize = (header[40] & 0xffL)
+                    | ((header[41] & 0xffL) << 8)
+                    | ((header[42] & 0xffL) << 16)
+                    | ((header[43] & 0xffL) << 24);
+            if (channels <= 0 || sampleRate <= 0 || dataSize <= 0) {
+                return fallbackDurationMs(size);
+            }
+            long frames = dataSize / (channels * 2L);
+            return frames * 1000L / sampleRate;
+        } catch (Exception e) {
+            return fallbackDurationMs(size);
+        }
+    }
+
+    /** 解析失败时按 44.1kHz 立体声粗略估算。 */
+    private static long fallbackDurationMs(long size) {
+        long dataBytes = Math.max(0L, size - 44L);
+        return dataBytes / 4L * 1000L / 44100L;
     }
 
     static void delete(Context context, Uri uri) {
