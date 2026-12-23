@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 默认语言（简体中文）。其他语言：新增 values-xx/strings.xml 并更新 res/xml/locales_config.xml 即可。 -->
+<resources>
+    <string name="app_name">TF录音机</string>
+
+    <string name="subtitle">录制系统声音、麦克风，或两者混合</string>
+
+    <string name="mode_system_title">系统声音</string>
+    <string name="mode_system_desc">录制其他 App 播放的声音</string>
+
+    <string name="mode_mic_title">麦克风</string>
+    <string name="mode_mic_desc">录制手机麦克风收到的声音</string>
+
+    <string name="mode_mix_title">混合录制</string>
+    <string name="mode_mix_desc">系统声音 + 麦克风同时录</string>
+
+    <string name="mode_app_title">指定 App</string>
+    <string name="mode_app_desc">只录单个 App（Android 14+）</string>
+
+    <string name="ready">准备就绪</string>
+    <string name="recording">正在录制</string>
+    <string name="start">开始</string>
+    <string name="stop">停止</string>
+
+    <string name="hint_system">提示：系统声音只能录到允许被录制的 App 的声音（游戏、音乐、视频类通常可以，部分受版权保护的 App 会静音）。</string>
+    <string name="hint_app">提示：点击开始后，在系统弹窗中选择「单个应用」，并选中你要录制的 App。</string>
+    <string name="hint_default">录音格式为 WAV（44.1kHz 立体声），录制结束后文件会保存到系统音乐目录下的 SoundRecorder 文件夹。</string>
+
+    <string name="recordings">录音文件</string>
+    <string name="save_location">已保存到 音乐/SoundRecorder</string>
+    <string name="empty_list">还没有录音文件</string>
+
+    <string name="action_play">播放</string>
+    <string name="action_pause">暂停</string>
+    <string name="action_share">分享</string>
+    <string name="action_delete">删除</string>
+    <string name="delete_title">删除录音</string>
+    <string name="delete_message">确定要删除这条录音吗？删除后无法恢复。</string>
+    <string name="cancel">取消</string>
+
+    <string name="notification_channel">录音进行中</string>
+    <string name="notification_title">正在录音</string>
+    <string name="notification_stop">停止</string>
+    <string name="notification_preparing">准备录音…</string>
+    <string name="notification_recording">正在录制 · %1$s</string>
+
+    <string name="status_saving">正在保存…</string>
+    <string name="status_starting">正在启动…</string>
+
+    <string name="toast_stop_first">请先停止当前录音再切换模式</string>
+    <string name="toast_app_needs_14">「指定 App」需要 Android 14 及以上系统</string>
+    <string name="toast_projection_cancelled">已取消录制授权</string>
+    <string name="toast_need_record_permission">需要录音权限才能录制，请在系统设置中允许</string>
+    <string name="toast_no_record_permission">没有录音权限，无法录制</string>
+    <string name="toast_play_failed">播放失败</string>
+    <string name="toast_cannot_play">无法播放该录音</string>
+    <string name="toast_no_share_target">没有可用的分享方式</string>
+    <string name="chooser_share">分享录音</string>
+
+    <string name="err_no_projection_permission">没有获得系统声音录制授权</string>
+    <string name="err_cannot_start_projection">无法启动系统声音采集</string>
+    <string name="err_start_failed">录音启动失败：%1$s</string>
+    <string name="err_save_failed">录音保存失败：%1$s</string>
+    <string name="err_no_audio">没有录到声音，请检查录制模式与权限</string>
+    <string name="msg_saved">已保存：%1$s</string>
+    <string name="err_system_capture_init">系统声音采集初始化失败，当前设备或系统可能不支持</string>
+    <string name="err_mic_init">麦克风初始化失败</string>
+    <string name="err_media_insert_failed">无法在媒体库中创建录音文件</string>
+    <string name="err_media_write_failed">无法写入录音文件</string>
+    <string name="file_name_prefix">录音_</string>
+</resources>

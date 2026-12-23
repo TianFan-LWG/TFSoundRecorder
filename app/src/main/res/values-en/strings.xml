@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English -->
+<resources>
+    <string name="app_name">TFRecord</string>
+
+    <string name="subtitle">Record system audio, the microphone, or both</string>
+
+    <string name="mode_system_title">System audio</string>
+    <string name="mode_system_desc">Audio played by other apps</string>
+
+    <string name="mode_mic_title">Microphone</string>
+    <string name="mode_mic_desc">Sound picked up by the phone</string>
+
+    <string name="mode_mix_title">Mixed</string>
+    <string name="mode_mix_desc">System audio + microphone</string>
+
+    <string name="mode_app_title">Single app</string>
+    <string name="mode_app_desc">One app only (Android 14+)</string>
+
+    <string name="ready">Ready</string>
+    <string name="recording">Recording</string>
+    <string name="start">Start</string>
+    <string name="stop">Stop</string>
+
+    <string name="hint_system">Note: only apps that allow capture can be recorded (games, music and video apps usually work; some DRM-protected apps stay silent).</string>
+    <string name="hint_app">Tip: after you tap Start, choose a single app in the system dialog and pick the app to record.</string>
+    <string name="hint_default">Recordings are saved as WAV (44.1 kHz stereo) into the Music/SoundRecorder folder.</string>
+
+    <string name="recordings">Recordings</string>
+    <string name="save_location">Saved to Music/SoundRecorder</string>
+    <string name="empty_list">No recordings yet</string>
+
+    <string name="action_play">Play</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_share">Share</string>
+    <string name="action_delete">Delete</string>
+    <string name="delete_title">Delete recording</string>
+    <string name="delete_message">Delete this recording? This cannot be undone.</string>
+    <string name="cancel">Cancel</string>
+
+    <string name="notification_channel">Recording in progress</string>
+    <string name="notification_title">Recording</string>
+    <string name="notification_stop">Stop</string>
+    <string name="notification_preparing">Preparing…</string>
+    <string name="notification_recording">Recording · %1$s</string>
+
+    <string name="status_saving">Saving…</string>
+    <string name="status_starting">Starting…</string>
+
+    <string name="toast_stop_first">Stop the current recording before switching modes</string>
+    <string name="toast_app_needs_14">Single app mode requires Android 14 or newer</string>
+    <string name="toast_projection_cancelled">Recording permission was cancelled</string>
+    <string name="toast_need_record_permission">Recording permission is required. Please allow it in system settings</string>
+    <string name="toast_no_record_permission">No recording permission</string>
+    <string name="toast_play_failed">Playback failed</string>
+    <string name="toast_cannot_play">Cannot play this recording</string>
+    <string name="toast_no_share_target">No app available for sharing</string>
+    <string name="chooser_share">Share recording</string>
+
+    <string name="err_no_projection_permission">System audio recording was not authorized</string>
+    <string name="err_cannot_start_projection">Unable to start system audio capture</string>
+    <string name="err_start_failed">Failed to start recording: %1$s</string>
+    <string name="err_save_failed">Failed to save recording: %1$s</string>
+    <string name="err_no_audio">No audio was captured. Check the mode and permissions</string>
+    <string name="msg_saved">Saved: %1$s</string>
+    <string name="err_system_capture_init">System audio capture is not supported on this device</string>
+    <string name="err_mic_init">Microphone initialization failed</string>
+    <string name="err_media_insert_failed">Unable to create the recording in the media library</string>
+    <string name="err_media_write_failed">Unable to write the recording file</string>
+    <string name="file_name_prefix">Recording_</string>
+</resources>

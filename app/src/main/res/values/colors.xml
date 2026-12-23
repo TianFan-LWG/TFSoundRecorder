@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0E1117</color>
+    <color name="bg_gradient_end">#131826</color>
+    <color name="card">#191E29</color>
+    <color name="card_selected">#241C3B</color>
+    <color name="item_bg">#151A24</color>
+    <color name="accent">#8B5CF6</color>
+    <color name="record_red">#F04452</color>
+    <color name="text_primary">#F2F4F8</color>
+    <color name="text_secondary">#98A2B3</color>
+    <color name="text_tertiary">#6E7787</color>
+    <color name="ic_launcher_bg">#1B1230</color>
+</resources>
