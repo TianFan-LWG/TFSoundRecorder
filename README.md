@@ -5,7 +5,7 @@
 
 - 包名：`com.tf.soundrecorder`
 - 当前版本：v1.0
-- 系统要求：Android 10（Android 10.0 / API 29）及以上
+- 系统要求：Android 10（API 29）及以上
 - 安装包：[TFSoundRecorder.apk](./TFSoundRecorder.apk)（Release 页也可下载）
 - 没有广告、不联网、不收集任何个人信息，录音只保存在你自己的手机里
 
