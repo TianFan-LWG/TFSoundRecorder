@@ -13,6 +13,7 @@ final class Prefs {
     private static final String KEY_LANGUAGE = "language";
     private static final String KEY_QUALITY = "quality";
     private static final String KEY_MODE = "mode";
+    private static final String KEY_TILE_PROMPTED = "tile_prompted";
 
     static final String LANGUAGE_SYSTEM = "system";
     static final String LANGUAGE_ZH = "zh";
@@ -76,5 +77,14 @@ final class Prefs {
 
     static void setMode(Context context, int value) {
         get(context).edit().putInt(KEY_MODE, value).apply();
+    }
+
+    /** 是否已经为「添加到快捷面板」提示过一次，避免每次启动都弹窗。 */
+    static boolean tilePrompted(Context context) {
+        return get(context).getBoolean(KEY_TILE_PROMPTED, false);
+    }
+
+    static void setTilePrompted(Context context, boolean value) {
+        get(context).edit().putBoolean(KEY_TILE_PROMPTED, value).apply();
     }
 }

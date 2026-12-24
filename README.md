@@ -1,10 +1,12 @@
-# TF录音机 / TFRecord
+# TF录音机
 
 一个纯净的安卓录音工具：可以录手机里播放的声音，也可以录麦克风，或者两者一起录。
 界面支持简体中文和 English，随时切换，立即生效。
 
+> English version: [README.en.md](./README.en.md)
+
 - 包名：`com.tf.soundrecorder`
-- 当前版本：v1.0
+- 当前版本：v1.1
 - 系统要求：Android 10（API 29）及以上
 - 安装包：[TFSoundRecorder.apk](./TFSoundRecorder.apk)（Release 页也可下载）
 - 没有广告、不联网、不收集任何个人信息，录音只保存在你自己的手机里
@@ -55,12 +57,22 @@
 
 ## 状态栏快捷面板（一键录音）
 
-把「录音」磁贴放进下拉的快捷面板后，不用打开 App 就能开始 / 停止录音：
+典型用法：打开一次 App → 切到后台去用别的 App → 下拉状态栏 → 直接点「录音 / 停止录音」。
 
-1. 从屏幕顶部下拉两次，进入快捷设置面板（有些手机是下拉后点右上角铅笔图标）。
-2. 找到「录音」磁贴（图标是一个话筒），拖动到面板里。
-3. 点一下就按「上次使用的模式」开始录音，磁贴会变成「停止录音」并高亮。
-4. 再点一下即可停止，文件同样会自动保存到音乐目录。
+首次打开 App 时会自动帮你把磁贴加进面板：
+
+- **Android 13 及以上**：屏幕会弹出「要将 TF录音机 添加到快捷设置吗？」的小窗，点「添加」，
+  下拉面板里就会出现「录音」按钮。
+- **Android 12 及以下**：系统不提供“自动添加”的能力，App 会提示你手动添加一次：
+  下拉通知栏 → 点「编辑」（铅笔图标） → 把「录音」拖进面板。
+- 如果当时点了「取消」，之后也可以在面板的编辑页里手动添加，不影响使用。
+- 面板里按钮很多时，系统会把新加的「录音」放在最后一页。点面板里的「编辑」（铅笔图标），
+  把它拖到第一页，以后下拉一次就能看到。
+
+添加好以后：
+
+1. 点一下「录音」按上次在 App 里选的模式开始录，磁贴会变成「停止录音」并高亮；
+2. 再点一下停止，文件同样自动保存到音乐目录。
 
 **第一次使用有两点系统限制，属于安卓的安全机制，不是 App 的问题：**
 
@@ -92,14 +104,14 @@
 
 ```
 app/src/main/java/com/tf/soundrecorder/
-├─ MainActivity.java          首页：模式选择、计时、录音列表（播放/分享/删除）
+├─ MainActivity.java          首页：模式选择、计时、录音列表（播放/分享/删除）、首次启动提示添加磁贴
 ├─ SettingsActivity.java      设置页：语言、录制质量
 ├─ RecordingService.java      前台服务：持有录音会话、通知、保存文件
 ├─ AudioCapture.java          采集引擎：系统声音 / 麦克风 / 混音
 ├─ WavWriter.java             WAV 文件写入（定期刷新文件头，异常中断也能播放）
 ├─ RecordingStore.java        写入系统媒体库、查询列表、解析时长
 ├─ LocaleHelper.java          应用内语言切换
-├─ Prefs.java                 设置项存储（语言、质量、上次模式）
+├─ Prefs.java                 设置项存储（语言、质量、上次模式、磁贴提示标记）
 ├─ RecordingTileService.java  快捷面板磁贴
 └─ TileLaunchActivity.java    磁贴的透明中转页（处理系统授权后立即退出）
 
@@ -123,19 +135,3 @@ app/src/main/res/
 用 `adb install -r TFSoundRecorder.apk` 或直接拷贝到手机上安装。
 
 工程主要配置：AGP 8.9.2 / Gradle 8.13 / minSdk 29 / targetSdk 35 / Java 17。
-
----
-
-## English summary
-
-TFRecord is a minimal Android sound recorder (Java, no third-party libraries).
-
-- **Modes:** system audio, microphone, both mixed, or a single app (Android 14+).
-- **Settings:** in-app language (System / 简体中文 / English, applied instantly) and recording quality
-  (44.1 kHz stereo ≈1411 kbps, 48 kHz stereo ≈1536 kbps, 44.1 kHz mono ≈706 kbps).
-- **Files:** WAV, saved to `Music/TFSoundRecorder/`; play, share or delete them inside the app.
-- **Quick Settings tile:** start/stop recording without opening the app. The system asks for screen-capture
-  consent every time a system-audio recording starts — that prompt cannot be skipped by design.
-- **Requirements:** Android 10 (API 29) or newer; Android 14+ for the single-app mode.
-- **Limitations:** DRM-protected apps record silence; some apps opt out of audio capture entirely.
-- **Build:** `./gradlew assembleDebug` → `app/build/outputs/apk/debug/TFSoundRecorder.apk`.

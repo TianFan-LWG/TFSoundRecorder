@@ -50,6 +50,8 @@
     <string name="tile_label_record">录音</string>
     <string name="tile_label_stop">停止录音</string>
     <string name="tile_need_permission">请先打开一次本应用并允许录音权限，快捷磁贴才能使用</string>
+    <string name="tile_added_hint">「录音」已加入下拉快捷面板，下拉状态栏即可一键录制</string>
+    <string name="tile_add_manual_hint">本机系统版本较低，无法自动添加磁贴。请下拉通知栏，点「编辑」（铅笔图标），把「录音」拖进面板即可一键录制</string>
 
     <string name="recordings">录音文件</string>
     <string name="save_location">已保存到 音乐/TFSoundRecorder</string>

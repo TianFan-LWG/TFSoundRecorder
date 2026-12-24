@@ -50,6 +50,8 @@
     <string name="tile_label_record">Record</string>
     <string name="tile_label_stop">Stop recording</string>
     <string name="tile_need_permission">Open the app once and allow the microphone permission before using the quick tile</string>
+    <string name="tile_added_hint">"Record" is now in the quick settings panel — pull down the status bar to record in one tap</string>
+    <string name="tile_add_manual_hint">This Android version cannot add the tile automatically. Pull down the notification shade, tap Edit (pencil icon) and drag "Record" into the panel</string>
 
     <string name="recordings">Recordings</string>
     <string name="save_location">Saved to Music/TFSoundRecorder</string>

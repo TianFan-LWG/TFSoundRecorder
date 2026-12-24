@@ -3,9 +3,12 @@ package com.tf.soundrecorder;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.StatusBarManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.drawable.Icon;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.media.projection.MediaProjectionConfig;
@@ -52,6 +55,8 @@ public class MainActivity extends Activity implements RecorderState.Listener {
     private MediaPlayer player;
     private TextView playingButton;
     private long playingId = -1L;
+
+    private boolean tileRequestInFlight;
 
     private final Runnable ticker = new Runnable() {
         @Override
@@ -120,6 +125,12 @@ public class MainActivity extends Activity implements RecorderState.Listener {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        offerQuickTile();
+    }
+
+    @Override
     protected void onStop() {
         super.onStop();
         RecorderState.setListener(null);
@@ -149,6 +160,42 @@ public class MainActivity extends Activity implements RecorderState.Listener {
             handler.removeCallbacks(ticker);
             handler.post(ticker);
         }
+    }
+
+    /**
+     * 首次启动时把「录音」磁贴放进下拉快捷面板：
+     * Android 13 起可直接请求系统弹出添加提示；更低版本只能提示用户手动添加。
+     */
+    private void offerQuickTile() {
+        if (tileRequestInFlight || Prefs.tilePrompted(this)) {
+            return;
+        }
+        if (Build.VERSION.SDK_INT < 33) {
+            Prefs.setTilePrompted(this, true);
+            toast(getString(R.string.tile_add_manual_hint));
+            return;
+        }
+        StatusBarManager manager = getSystemService(StatusBarManager.class);
+        if (manager == null) {
+            return;
+        }
+        tileRequestInFlight = true;
+        manager.requestAddTileService(
+                new ComponentName(this, RecordingTileService.class),
+                getString(R.string.tile_label_record),
+                Icon.createWithResource(this, R.drawable.ic_tile_record),
+                getMainExecutor(),
+                resultCode -> {
+                    tileRequestInFlight = false;
+                    if (resultCode == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED) {
+                        Prefs.setTilePrompted(this, true);
+                        toast(getString(R.string.tile_added_hint));
+                    } else if (resultCode == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED
+                            || resultCode == StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED) {
+                        Prefs.setTilePrompted(this, true);
+                    }
+                    // 其它结果（如界面不在前台）不记录，下次打开 App 再尝试
+                });
     }
 
     private void onModeSelected(int selected) {
