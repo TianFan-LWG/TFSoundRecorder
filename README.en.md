@@ -6,7 +6,7 @@ The interface supports English and 简体中文, and switching takes effect imme
 > 中文说明：[README.md](./README.md)
 
 - Package name: `com.tf.soundrecorder`
-- Current version: v1.1
+- Current version: v1.2
 - Requires Android 10 (API 29) or newer
 - Installer: [TFSoundRecorder.apk](./TFSoundRecorder.apk) (also available on the Releases page)
 - No ads, no network access, no personal data collected — recordings stay on your phone
@@ -55,7 +55,26 @@ In the phone storage folder `Music/TFSoundRecorder/`, with names like `Recording
 
 You can find them with the system Files app or any music player, and manage them directly in the app's list.
 
-## Quick Settings tile (one-tap recording)
+## Quick access without opening the app
+
+There are three entry points, and all of them use the mode last selected in the app.
+
+### 1. Persistent notification
+
+After you open the app once, pull down the notification list and you will see a TFRecord notification with a
+**Start recording** button.
+
+- Tap it to start recording without opening the app.
+- While recording, the notification turns into "Recording · timer · current mode" and the button becomes
+  **Stop recording**.
+- After stopping it goes back to the **Start recording** state, ready for the next take.
+
+The first time you open the app, Android asks whether it may send notifications (Android 13 and newer). Tap
+**Allow**. If you tapped *Don't allow*, the notification button will be missing, but in-app recording, the Quick
+Settings tile and the floating button all still work; you can enable notifications later in
+Settings → Apps → TFRecord → Notifications.
+
+### 2. Quick Settings tile
 
 The usual flow: open the app once → switch to another app → pull down the status bar → tap **Record / Stop recording**.
 
@@ -74,12 +93,21 @@ Once added:
 1. Tap **Record** to start with the mode last selected in the app; the tile switches to **Stop recording** and highlights.
 2. Tap again to stop; the file is saved to the music folder as usual.
 
-**Two system rules apply the first time — these are Android security rules, not app bugs:**
+### 3. Floating button
 
-- If the last mode was *System audio*, *Mixed* or *Single app*, tapping the tile shows the system consent window
-  ("Start recording or casting with TFRecord?"). Recording begins only after you tap **Start**. Android requires this
-  confirmation for every such recording and it cannot be skipped.
-- If the microphone permission has never been granted, the tile asks you to open the app and allow it first.
+Go to Settings → Quick access and turn on **Floating button**. The first time this jumps to the system
+"Display over other apps" page — enable the switch there (this one manual step is required by Android), come back,
+and a round button appears on the home screen.
+
+- Tap it once to start recording — the circle turns into a square; tap again to stop.
+- Hold and drag it anywhere; on release it snaps to the nearest screen edge, shrinks and becomes semi-transparent
+  so it does not cover content. Touching it restores full size.
+- Turn **Floating button** off in Settings and the button disappears immediately.
+
+**System rule:** whenever the selected mode is *System audio*, *Mixed* or *Single app*, starting from any entry
+point shows the system consent window ("Start recording or casting with TFRecord?"). Recording begins only after
+you tap **Start**, and Android requires this confirmation every time. While waiting, the notification shows
+"Waiting for system confirmation…"; cancelling is harmless and returns to the ready state at once.
 
 ## Permissions
 
@@ -87,7 +115,8 @@ Once added:
 | --- | --- |
 | Microphone (record audio) | Microphone and Mixed modes |
 | Screen content capture consent | System audio, Mixed and Single app modes (confirmed by the system every time) |
-| Notifications | Shows the ongoing notification with its Stop button |
+| Notifications | Shows the persistent Start / Stop button and the recording status; other entry points keep working without it |
+| Display over other apps | Needed by the floating button, requested only when you turn it on |
 | Foreground service | Keeps recording while the screen is off or another app is open |
 
 ## Known limitations
@@ -100,6 +129,9 @@ Once added:
 - Screen capture consent cannot be revoked in the middle of a recording; stopping screen capture in the system ends
   the recording early.
 - Recordings are uncompressed WAV and therefore large — watch the free storage for long sessions.
+- The notification and floating button rely on the notification and "display over other apps" permissions.
+  On phones that aggressively clear background apps, the entry points may disappear after the app is killed;
+  open the app once to bring them back.
 
 ## Source layout
 
@@ -107,16 +139,17 @@ Plain Java with Android Views, no third-party dependencies.
 
 ```
 app/src/main/java/com/tf/soundrecorder/
-├─ MainActivity.java          Home: mode selection, timer, list (play/share/delete), first-launch tile prompt
-├─ SettingsActivity.java      Settings: language, recording quality
-├─ RecordingService.java      Foreground service: recording session, notification, saving
+├─ MainActivity.java          Home: mode selection, timer, list (play/share/delete), first-launch prompts
+├─ SettingsActivity.java      Settings: language, recording quality, floating button switch
+├─ RecordingService.java      Foreground service: persistent notification (start/stop), recording session, saving
+├─ FloatingRecorder.java      Draggable floating button that snaps to the screen edge
 ├─ AudioCapture.java          Capture engine: system audio / microphone / mixing
 ├─ WavWriter.java             WAV writer (refreshes the header so interrupted files still play)
 ├─ RecordingStore.java        MediaStore publishing, listing, duration parsing
 ├─ LocaleHelper.java          In-app language switching
-├─ Prefs.java                 Stored settings (language, quality, last mode, tile prompt flag)
+├─ Prefs.java                 Stored settings (language, quality, last mode, floating switch, …)
 ├─ RecordingTileService.java  Quick Settings tile
-└─ TileLaunchActivity.java    Transparent helper activity for the tile (handles consent, then exits)
+└─ QuickLaunchActivity.java   Shared transparent helper for notification/tile/floating entries
 
 app/src/main/res/
 ├─ layout/activity_main.xml      Home screen layout

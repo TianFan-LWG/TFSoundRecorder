@@ -5,7 +5,9 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <application
@@ -32,9 +34,9 @@
             android:exported="false"
             android:label="@string/settings_title" />
 
-        <!-- 磁贴触发的透明中转页，处理授权后立即退出 -->
+        <!-- 通知按钮 / 磁贴 / 悬浮按钮触发的透明中转页，处理授权后立即退出 -->
         <activity
-            android:name=".TileLaunchActivity"
+            android:name=".QuickLaunchActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:taskAffinity=""
@@ -43,7 +45,11 @@
         <service
             android:name=".RecordingService"
             android:exported="false"
-            android:foregroundServiceType="mediaProjection|microphone" />
+            android:foregroundServiceType="mediaProjection|microphone|specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="常驻快捷录音入口与悬浮录音按钮" />
+        </service>
 
         <service
             android:name=".RecordingTileService"

@@ -12,13 +12,19 @@ import android.os.Bundle;
 import android.widget.Toast;
 
 /**
- * 快捷磁贴的透明宿主：处理录音权限与系统声音授权后启动录音服务，随即退出，不显示界面。
+ * 快捷入口（通知按钮、快捷磁贴、悬浮按钮）共用的透明中转页：
+ * 检查录音权限，必要时发起系统声音授权，然后启动录音服务并立即退出，不显示界面。
  */
-public class TileLaunchActivity extends Activity {
+public class QuickLaunchActivity extends Activity {
 
     private static final int REQ_PROJECTION = 3001;
 
     private int mode = RecorderState.MODE_SYSTEM;
+
+    static void start(Context context) {
+        context.startActivity(new Intent(context, QuickLaunchActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+    }
 
     @Override
     protected void attachBaseContext(Context newBase) {
@@ -48,11 +54,23 @@ public class TileLaunchActivity extends Activity {
             return;
         }
 
+        notifyPreparing();
         if (needsSystem()) {
             requestProjection();
         } else {
             startRecording(null);
         }
+    }
+
+    /** 让通知栏先显示「等待系统确认」，避免看起来像卡住。 */
+    private void notifyPreparing() {
+        startForegroundService(new Intent(this, RecordingService.class)
+                .setAction(RecordingService.ACTION_PREPARING));
+    }
+
+    private void restoreIdle() {
+        startForegroundService(new Intent(this, RecordingService.class)
+                .setAction(RecordingService.ACTION_IDLE));
     }
 
     private void openApp() {
@@ -88,6 +106,7 @@ public class TileLaunchActivity extends Activity {
         if (resultCode == RESULT_OK && data != null) {
             startRecording(data);
         } else {
+            restoreIdle();
             Toast.makeText(this, R.string.toast_projection_cancelled, Toast.LENGTH_LONG).show();
             finish();
         }

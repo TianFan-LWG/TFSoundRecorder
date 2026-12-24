@@ -53,6 +53,17 @@
     <string name="tile_added_hint">「录音」已加入下拉快捷面板，下拉状态栏即可一键录制</string>
     <string name="tile_add_manual_hint">本机系统版本较低，无法自动添加磁贴。请下拉通知栏，点「编辑」（铅笔图标），把「录音」拖进面板即可一键录制</string>
 
+    <string name="quick_entries">快捷入口</string>
+    <string name="float_title">悬浮窗</string>
+    <string name="float_desc">在桌面上浮一个可拖动的录音按钮</string>
+    <string name="float_note">打开后会申请「显示在其他应用上层」权限。按钮松手会自动贴边、缩小并半透明，点一下开始，再点一下停止。</string>
+    <string name="float_record_symbol">●</string>
+    <string name="float_stop_symbol">■</string>
+    <string name="float_permission_hint">需要开启「显示在其他应用上层」权限，才能显示悬浮按钮</string>
+    <string name="float_permission_denied">没有获得悬浮窗权限，悬浮按钮无法显示。可到系统设置里手动开启</string>
+    <string name="toast_float_enabled">悬浮按钮已显示，可拖动，点一下开始录音</string>
+    <string name="toast_notification_denied">没开启通知权限，通知栏里的「开始录音」按钮会看不到；录音本身不受影响，可在系统设置里开启通知</string>
+
     <string name="recordings">录音文件</string>
     <string name="save_location">已保存到 音乐/TFSoundRecorder</string>
     <string name="empty_list">还没有录音文件</string>
@@ -65,11 +76,14 @@
     <string name="delete_message">确定要删除这条录音吗？删除后无法恢复。</string>
     <string name="cancel">取消</string>
 
-    <string name="notification_channel">录音进行中</string>
+    <string name="notification_channel">录音状态与快捷按钮</string>
     <string name="notification_title">正在录音</string>
-    <string name="notification_stop">停止</string>
+    <string name="notification_stop">停止录音</string>
+    <string name="notification_start">开始录音</string>
     <string name="notification_preparing">准备录音…</string>
     <string name="notification_recording">正在录制 · %1$s</string>
+    <string name="notification_quick_ready">点「开始录音」即可录制 · %1$s</string>
+    <string name="notification_waiting">正在等待系统确认…</string>
 
     <string name="status_saving">正在保存…</string>
     <string name="status_starting">正在启动…</string>

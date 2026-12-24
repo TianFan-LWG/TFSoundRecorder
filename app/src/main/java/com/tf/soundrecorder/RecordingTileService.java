@@ -38,7 +38,7 @@ public class RecordingTileService extends TileService {
             return;
         }
 
-        Intent launch = new Intent(this, TileLaunchActivity.class)
+        Intent launch = new Intent(this, QuickLaunchActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         if (Build.VERSION.SDK_INT >= 34) {
             PendingIntent pendingIntent = PendingIntent.getActivity(this, 0, launch,

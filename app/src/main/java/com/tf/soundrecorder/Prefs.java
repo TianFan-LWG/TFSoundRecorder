@@ -14,6 +14,8 @@ final class Prefs {
     private static final String KEY_QUALITY = "quality";
     private static final String KEY_MODE = "mode";
     private static final String KEY_TILE_PROMPTED = "tile_prompted";
+    private static final String KEY_NOTIFY_PROMPTED = "notify_prompted";
+    private static final String KEY_FLOAT_ENABLED = "float_enabled";
 
     static final String LANGUAGE_SYSTEM = "system";
     static final String LANGUAGE_ZH = "zh";
@@ -86,5 +88,23 @@ final class Prefs {
 
     static void setTilePrompted(Context context, boolean value) {
         get(context).edit().putBoolean(KEY_TILE_PROMPTED, value).apply();
+    }
+
+    /** 是否已经主动申请过一次通知权限，避免反复弹窗。 */
+    static boolean notifyPrompted(Context context) {
+        return get(context).getBoolean(KEY_NOTIFY_PROMPTED, false);
+    }
+
+    static void setNotifyPrompted(Context context, boolean value) {
+        get(context).edit().putBoolean(KEY_NOTIFY_PROMPTED, value).apply();
+    }
+
+    /** 设置里的「悬浮窗」开关。 */
+    static boolean floatEnabled(Context context) {
+        return get(context).getBoolean(KEY_FLOAT_ENABLED, false);
+    }
+
+    static void setFloatEnabled(Context context, boolean value) {
+        get(context).edit().putBoolean(KEY_FLOAT_ENABLED, value).apply();
     }
 }

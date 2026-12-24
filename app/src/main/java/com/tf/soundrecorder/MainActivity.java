@@ -33,6 +33,7 @@ public class MainActivity extends Activity implements RecorderState.Listener {
 
     private static final int REQ_PERMISSIONS = 2001;
     private static final int REQ_PROJECTION = 2002;
+    private static final int REQ_NOTIFY = 2003;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
 
@@ -119,6 +120,7 @@ public class MainActivity extends Activity implements RecorderState.Listener {
         RecorderState.setListener(this);
         updateUi();
         refreshList();
+        startQuickService(RecordingService.ACTION_IDLE);
         if (RecorderState.isRecording()) {
             handler.post(ticker);
         }
@@ -127,7 +129,32 @@ public class MainActivity extends Activity implements RecorderState.Listener {
     @Override
     protected void onResume() {
         super.onResume();
+        if (maybeRequestNotificationPermission()) {
+            // 先处理通知权限，结果回来后再提示添加磁贴
+            return;
+        }
         offerQuickTile();
+    }
+
+    /** Android 13 起首次启动主动申请通知权限；被拒绝时不阻塞任何功能，只提示一次。 */
+    private boolean maybeRequestNotificationPermission() {
+        if (Build.VERSION.SDK_INT < 33 || Prefs.notifyPrompted(this)) {
+            return false;
+        }
+        Prefs.setNotifyPrompted(this, true);
+        if (hasPermission(Manifest.permission.POST_NOTIFICATIONS)) {
+            return false;
+        }
+        requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFY);
+        return true;
+    }
+
+    private void startQuickService(String action) {
+        try {
+            startForegroundService(new Intent(this, RecordingService.class).setAction(action));
+        } catch (Exception ignored) {
+            // 系统限制后台启动前台服务时静默失败，不影响 App 内直接录音
+        }
     }
 
     @Override
@@ -213,6 +240,7 @@ public class MainActivity extends Activity implements RecorderState.Listener {
     private void selectMode(int selected) {
         mode = selected;
         Prefs.setMode(this, selected);
+        startQuickService(RecordingService.ACTION_REFRESH);
         for (int i = 0; i < modeCards.size(); i++) {
             modeCards.get(i).setSelected(i == selected);
         }
@@ -311,6 +339,15 @@ public class MainActivity extends Activity implements RecorderState.Listener {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_NOTIFY) {
+            if (hasPermission(Manifest.permission.POST_NOTIFICATIONS)) {
+                startQuickService(RecordingService.ACTION_IDLE);
+            } else {
+                toast(getString(R.string.toast_notification_denied));
+            }
+            offerQuickTile();
+            return;
+        }
         if (requestCode != REQ_PERMISSIONS) {
             return;
         }

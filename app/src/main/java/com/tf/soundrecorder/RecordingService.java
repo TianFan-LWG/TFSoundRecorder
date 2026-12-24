@@ -16,6 +16,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.provider.Settings;
 
 import java.io.File;
 import java.text.SimpleDateFormat;
@@ -25,12 +26,20 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * 录音前台服务：持有 MediaProjection 与 AudioRecord，负责把音频写入文件并发布到媒体库。
+ * 录音前台服务：常驻通知提供「开始 / 停止录音」按钮，需要时托管桌面悬浮按钮；
+ * 录音期间持有 MediaProjection 与 AudioRecord，把音频写入文件并发布到媒体库。
  */
 public class RecordingService extends Service {
 
     public static final String ACTION_START = "com.tf.soundrecorder.action.START";
     public static final String ACTION_STOP = "com.tf.soundrecorder.action.STOP";
+    /** 进入待机：显示常驻通知（以及悬浮按钮），随时可以一键起录。 */
+    public static final String ACTION_IDLE = "com.tf.soundrecorder.action.IDLE";
+    /** 等待系统授权，通知里提示不要离开。 */
+    public static final String ACTION_PREPARING = "com.tf.soundrecorder.action.PREPARING";
+    /** 设置变化（模式、悬浮窗开关）后刷新通知与悬浮按钮。 */
+    public static final String ACTION_REFRESH = "com.tf.soundrecorder.action.REFRESH";
+
     public static final String EXTRA_MODE = "extra_mode";
     public static final String EXTRA_RESULT_CODE = "extra_result_code";
     public static final String EXTRA_RESULT_DATA = "extra_result_data";
@@ -43,21 +52,24 @@ public class RecordingService extends Service {
 
     private NotificationManager notificationManager;
     private PowerManager.WakeLock wakeLock;
+    private FloatingRecorder floating;
 
     private AudioCapture capture;
     private MediaProjection projection;
     private File tempFile;
     private int mode = RecorderState.MODE_SYSTEM;
     private boolean active;
+    private String pendingText;
 
     private final Runnable ticker = new Runnable() {
         @Override
         public void run() {
-            if (!RecorderState.isRecording()) {
+            if (!active) {
                 return;
             }
             long elapsed = System.currentTimeMillis() - RecorderState.getStartedAt();
-            updateNotification(getString(R.string.notification_recording, formatDuration(elapsed)));
+            showState(getString(R.string.notification_recording, formatDuration(elapsed))
+                    + " · " + getString(modeTitle()));
             handler.postDelayed(this, 1000);
         }
     };
@@ -73,6 +85,7 @@ public class RecordingService extends Service {
     public void onCreate() {
         super.onCreate();
         notificationManager = getSystemService(NotificationManager.class);
+        floating = new FloatingRecorder(this, this::onFloatingToggled);
         createChannel();
     }
 
@@ -83,21 +96,44 @@ public class RecordingService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent == null) {
-            return START_NOT_STICKY;
-        }
-        String action = intent.getAction();
-        if (ACTION_STOP.equals(action)) {
-            executor.execute(this::stopRecording);
-            return START_NOT_STICKY;
-        }
+        String action = intent == null ? null : intent.getAction();
+
         if (ACTION_START.equals(action)) {
-            if (active) {
-                return START_NOT_STICKY;
+            if (!active) {
+                mode = intent.getIntExtra(EXTRA_MODE, Prefs.mode(this));
+                startCapture(intent);
             }
-            startCapture(intent);
             return START_NOT_STICKY;
         }
+        if (ACTION_STOP.equals(action)) {
+            if (active) {
+                executor.execute(this::stopRecording);
+            } else {
+                enterIdle();
+            }
+            return START_NOT_STICKY;
+        }
+        if (ACTION_PREPARING.equals(action)) {
+            pendingText = getString(R.string.notification_waiting);
+            enterIdle();
+            return START_NOT_STICKY;
+        }
+        if (ACTION_REFRESH.equals(action)) {
+            if (!active) {
+                mode = Prefs.mode(this);
+                enterIdle();
+            }
+            syncFloating();
+            return START_NOT_STICKY;
+        }
+
+        // ACTION_IDLE：App 启动后进入待机，常驻通知 + 悬浮按钮
+        if (!active) {
+            mode = Prefs.mode(this);
+            pendingText = null;
+        }
+        enterIdle();
+        syncFloating();
         return START_NOT_STICKY;
     }
 
@@ -118,6 +154,9 @@ public class RecordingService extends Service {
             releaseProjection();
             releaseWakeLock();
         }
+        if (floating != null) {
+            floating.hide();
+        }
         executor.shutdown();
         super.onDestroy();
     }
@@ -130,14 +169,26 @@ public class RecordingService extends Service {
         return mode == RecorderState.MODE_MIC || mode == RecorderState.MODE_MIX;
     }
 
+    private int modeTitle() {
+        switch (mode) {
+            case RecorderState.MODE_MIC:
+                return R.string.mode_mic_title;
+            case RecorderState.MODE_MIX:
+                return R.string.mode_mix_title;
+            case RecorderState.MODE_APP:
+                return R.string.mode_app_title;
+            default:
+                return R.string.mode_system_title;
+        }
+    }
+
     private void startCapture(Intent intent) {
         active = true;
-        mode = intent.getIntExtra(EXTRA_MODE, RecorderState.MODE_SYSTEM);
         int resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, Activity.RESULT_CANCELED);
         Intent resultData = intent.getParcelableExtra(EXTRA_RESULT_DATA);
 
         // Android 14 起要求先进入前台服务，才能获取 MediaProjection
-        startForegroundWithType(getString(R.string.notification_preparing));
+        showState(getString(R.string.notification_preparing));
         acquireWakeLock();
 
         if (needsSystem()) {
@@ -179,8 +230,14 @@ public class RecordingService extends Service {
             capture = engine;
             RecorderState.setRecording(true);
             RecordingTileService.requestRefresh(this);
-            updateNotification(getString(R.string.notification_recording, "00:00"));
-            handler.post(ticker);
+            handler.post(() -> {
+                if (floating != null) {
+                    floating.setRecording(true);
+                }
+                showState(getString(R.string.notification_recording, "00:00")
+                        + " · " + getString(modeTitle()));
+                handler.post(ticker);
+            });
         });
     }
 
@@ -227,8 +284,15 @@ public class RecordingService extends Service {
         }
 
         releaseWakeLock();
-        stopForeground(STOP_FOREGROUND_REMOVE);
-        stopSelf();
+        mode = Prefs.mode(this);
+        pendingText = null;
+        handler.post(() -> {
+            if (floating != null) {
+                floating.setRecording(false);
+            }
+            enterIdle();
+            syncFloating();
+        });
     }
 
     private void failStart(String message) {
@@ -246,8 +310,78 @@ public class RecordingService extends Service {
         RecorderState.postError(message);
         RecordingTileService.requestRefresh(this);
         releaseWakeLock();
-        stopForeground(STOP_FOREGROUND_REMOVE);
-        stopSelf();
+        mode = Prefs.mode(this);
+        pendingText = null;
+        handler.post(() -> {
+            if (floating != null) {
+                floating.setRecording(false);
+            }
+            enterIdle();
+            syncFloating();
+        });
+    }
+
+    /** 进入待机前台状态：常驻通知里显示「开始录音」。 */
+    private void enterIdle() {
+        if (active) {
+            return;
+        }
+        showState(pendingText != null
+                ? pendingText
+                : getString(R.string.notification_quick_ready, getString(modeTitle())));
+    }
+
+    private void showState(String text) {
+        Notification notification = buildNotification(text);
+        try {
+            if (active) {
+                startForeground(NOTIFICATION_ID, notification, foregroundTypes());
+            } else if (Build.VERSION.SDK_INT >= 34) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            } else {
+                startForeground(NOTIFICATION_ID, notification);
+            }
+        } catch (Exception e) {
+            // 前台状态切换失败（如通知被系统禁用）时退回普通通知，按钮依然可用
+            try {
+                notificationManager.notify(NOTIFICATION_ID, notification);
+            } catch (Exception ignored) {
+            }
+        }
+    }
+
+    private int foregroundTypes() {
+        if (Build.VERSION.SDK_INT < 30) {
+            return 0;
+        }
+        int type = 0;
+        if (needsSystem()) {
+            type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
+        }
+        if (needsMic()) {
+            type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+        }
+        return type;
+    }
+
+    private void syncFloating() {
+        if (floating == null) {
+            return;
+        }
+        if (Prefs.floatEnabled(this) && Settings.canDrawOverlays(this)) {
+            floating.show();
+            floating.setRecording(active);
+        } else {
+            floating.hide();
+        }
+    }
+
+    private void onFloatingToggled() {
+        if (active) {
+            executor.execute(this::stopRecording);
+            return;
+        }
+        QuickLaunchActivity.start(this);
     }
 
     private void releaseProjection() {
@@ -293,48 +427,36 @@ public class RecordingService extends Service {
         notificationManager.createNotificationChannel(channel);
     }
 
-    private void startForegroundWithType(String text) {
-        Notification notification = buildNotification(text);
-        if (Build.VERSION.SDK_INT >= 30) {
-            int type = 0;
-            if (needsSystem()) {
-                type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
-            }
-            if (needsMic()) {
-                type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
-            }
-            startForeground(NOTIFICATION_ID, notification, type);
-        } else {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
-        }
-    }
-
-    private void updateNotification(String text) {
-        try {
-            notificationManager.notify(NOTIFICATION_ID, buildNotification(text));
-        } catch (Exception ignored) {
-        }
-    }
-
     private Notification buildNotification(String text) {
         Intent openIntent = new Intent(this, MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent contentIntent = PendingIntent.getActivity(this, 0, openIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        Intent stopIntent = new Intent(this, RecordingService.class).setAction(ACTION_STOP);
-        PendingIntent stopPendingIntent = PendingIntent.getService(this, 1, stopIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent actionIntent;
+        int actionTitle;
+        if (active) {
+            Intent stopIntent = new Intent(this, RecordingService.class).setAction(ACTION_STOP);
+            actionIntent = PendingIntent.getService(this, 1, stopIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            actionTitle = R.string.notification_stop;
+        } else {
+            Intent startIntent = new Intent(this, QuickLaunchActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            actionIntent = PendingIntent.getActivity(this, 2, startIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            actionTitle = R.string.notification_start;
+        }
 
         return new Notification.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(getString(R.string.notification_title))
+                .setContentTitle(getString(active ? R.string.notification_title : R.string.app_name))
                 .setContentText(text)
                 .setContentIntent(contentIntent)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setShowWhen(false)
-                .addAction(0, getString(R.string.notification_stop), stopPendingIntent)
+                .addAction(0, getString(actionTitle), actionIntent)
                 .build();
     }
 
