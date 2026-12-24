@@ -154,8 +154,9 @@ app/src/main/java/com/tf/soundrecorder/
 app/src/main/res/
 ├─ layout/activity_main.xml      Home screen layout
 ├─ layout/activity_settings.xml  Settings screen layout
-├─ values/strings.xml            Simplified Chinese strings
-└─ values-en/strings.xml         English strings
+├─ values/strings.xml            Simplified Chinese strings (default)
+├─ values-en/strings.xml         English strings
+└─ xml/locales_config.xml        List of supported languages
 ```
 
 ## Building
@@ -171,3 +172,96 @@ Output: `app/build/outputs/apk/debug/TFSoundRecorder.apk`.
 Install with `adb install -r TFSoundRecorder.apk` or copy it to the phone.
 
 Project setup: AGP 8.9.2 / Gradle 8.13 / minSdk 29 / targetSdk 35 / Java 17.
+
+## Appendix: adding another language (Japanese as the example)
+
+Every sentence you see in the app lives in the per-language `strings.xml` files under `app/src/main/res/`.
+Adding a language means "prepare one new translation file + add one option to the settings list".
+No logic code is involved — four steps, in order.
+
+### Step 1: copy a translation file
+
+1. Open `app/src/main/res/values-en/strings.xml`, select everything and copy it.
+2. Create a sibling folder `values-ja` (`ja` is the language code for Japanese), add a file named `strings.xml`
+   inside it, and paste.
+3. Replace the English text on each line with Japanese. **Only change the text inside the quotes; never touch the
+   `name="..."` part.**
+
+Folder names are `values-` plus a language code. Common ones:
+
+| Language | Folder | Code |
+| --- | --- | --- |
+| Simplified Chinese | `values` or `values-zh` | zh |
+| English | `values-en` | en |
+| Japanese | `values-ja` | ja |
+| Korean | `values-ko` | ko |
+| French | `values-fr` | fr |
+| German | `values-de` | de |
+| Spanish | `values-es` | es |
+| Traditional Chinese (Taiwan) | `values-zh-rTW` | zh-rTW |
+
+Note: Japanese is `ja`, not `jp`. A wrong code throws no error — the language simply never appears, which is the
+easiest trap to fall into.
+
+### Step 2: tell the system the app supports it
+
+Open `app/src/main/res/xml/locales_config.xml` and add one line after the existing entries:
+
+```xml
+<locale android:name="ja" />
+```
+
+Without this line, the phone's own "Settings → Apps → TFRecord → Language" page will not list Japanese.
+
+### Step 3: add an option to the settings list (four files)
+
+1. **`app/src/main/res/layout/activity_settings.xml`**
+   Find the `<LinearLayout>` block that starts with `android:id="@+id/row_language_en"`, copy the whole block, paste it
+   right after itself, then rename `row_language_en` to `row_language_ja`, `@string/language_en` to
+   `@string/language_ja`, and `@string/language_en_desc` to `@string/language_ja_desc`.
+
+2. **Both `app/src/main/res/values/strings.xml` and `values-en/strings.xml`** — add two entries to each. A language
+   name is usually written in its own script; the description follows the current UI language.
+
+   In the Chinese file:
+
+   ```xml
+   <string name="language_ja">日本語</string>
+   <string name="language_ja_desc">日本語で表示</string>
+   ```
+
+   In the English file:
+
+   ```xml
+   <string name="language_ja">日本語</string>
+   <string name="language_ja_desc">Show the app in Japanese</string>
+   ```
+
+3. **`app/src/main/java/com/tf/soundrecorder/Prefs.java`**
+   Mirror the existing `static final String LANGUAGE_EN = "en";` with `static final String LANGUAGE_JA = "ja";`,
+   then add `|| LANGUAGE_JA.equals(value)` inside the `if (LANGUAGE_ZH.equals(value) || LANGUAGE_EN.equals(value))`
+   check in `language()` so the choice is remembered.
+
+4. **`app/src/main/java/com/tf/soundrecorder/SettingsActivity.java`** (four small edits)
+   - add a field: `private View rowLanguageJa;`
+   - in `onCreate`: `rowLanguageJa = findViewById(R.id.row_language_ja);`
+   - in `onCreate`: `rowLanguageJa.setOnClickListener(v -> onLanguageSelected(Prefs.LANGUAGE_JA));`
+   - in `refreshLanguageRows()`: `setRowSelected(rowLanguageJa, Prefs.LANGUAGE_JA.equals(language));`
+
+### Step 4: rebuild and check
+
+Rebuild the APK (see "Building" above), install it, open Settings — a "日本語" row appears, and tapping it switches
+the UI immediately.
+
+### Easy-to-miss details
+
+- **Both files must have the same entries**: 91 strings per language today; a missing one falls back to the Chinese text.
+- **Never touch placeholders** such as `%1$s` or `%1$d` — they are filled at runtime (file name, duration). Keep them
+  verbatim and keep the count identical, otherwise the build fails or the text renders garbled.
+- **`app_name` is the label under the launcher icon** — translate it too (e.g. `TFレコーダー`).
+- **`file_name_prefix` is the recording file name prefix**; translating it makes files harder to recognise, so leave it.
+- **Notification, floating ball and tile hints are in the same files** — do not translate only the home screen.
+- **System language** works automatically when the app is set to "Follow system"; pick the language explicitly in
+  Settings otherwise.
+- **Regional variants** need their own folder (`values-zh-rTW`) and their own row in Settings; they cannot share one file.
+- After adding a language, re-check option rows in Settings for truncation — long words tend to wrap.
