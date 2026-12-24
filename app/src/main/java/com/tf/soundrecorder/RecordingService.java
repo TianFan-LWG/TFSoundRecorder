@@ -17,6 +17,7 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.widget.RemoteViews;
 
 import java.io.File;
 import java.text.SimpleDateFormat;
@@ -68,8 +69,8 @@ public class RecordingService extends Service {
                 return;
             }
             long elapsed = System.currentTimeMillis() - RecorderState.getStartedAt();
-            showState(getString(R.string.notification_recording, formatDuration(elapsed))
-                    + " · " + getString(modeTitle()));
+            showState(getString(R.string.notification_recording,
+                    getString(modeTitle()), formatDuration(elapsed)));
             handler.postDelayed(this, 1000);
         }
     };
@@ -234,8 +235,8 @@ public class RecordingService extends Service {
                 if (floating != null) {
                     floating.setRecording(true);
                 }
-                showState(getString(R.string.notification_recording, "00:00")
-                        + " · " + getString(modeTitle()));
+                showState(getString(R.string.notification_recording,
+                        getString(modeTitle()), "00:00"));
                 handler.post(ticker);
             });
         });
@@ -427,37 +428,60 @@ public class RecordingService extends Service {
         notificationManager.createNotificationChannel(channel);
     }
 
+    /**
+     * 用自定义布局承载通知内容：新版安卓会把系统自带的动作按钮折叠起来，
+     * 把按钮画进内容里，收起状态下也能直接看到并点击。
+     */
     private Notification buildNotification(String text) {
-        Intent openIntent = new Intent(this, MainActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent contentIntent = PendingIntent.getActivity(this, 0, openIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        boolean recording = active;
+        String actionTitle = getString(recording ? R.string.notification_stop : R.string.notification_start);
+        PendingIntent actionIntent = actionPendingIntent(recording);
+        PendingIntent contentIntent = contentPendingIntent();
 
-        PendingIntent actionIntent;
-        int actionTitle;
-        if (active) {
-            Intent stopIntent = new Intent(this, RecordingService.class).setAction(ACTION_STOP);
-            actionIntent = PendingIntent.getService(this, 1, stopIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            actionTitle = R.string.notification_stop;
-        } else {
-            Intent startIntent = new Intent(this, QuickLaunchActivity.class)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            actionIntent = PendingIntent.getActivity(this, 2, startIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            actionTitle = R.string.notification_start;
-        }
+        RemoteViews compact = new RemoteViews(getPackageName(), R.layout.notification_recorder);
+        RemoteViews expanded = new RemoteViews(getPackageName(), R.layout.notification_recorder_big);
+        bindContentView(compact, actionTitle, actionIntent, contentIntent);
+        bindContentView(expanded, actionTitle, actionIntent, contentIntent);
+        compact.setTextViewText(R.id.notification_text, text);
+        expanded.setTextViewText(R.id.notification_text, text);
 
         return new Notification.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setContentTitle(getString(active ? R.string.notification_title : R.string.app_name))
+                .setContentTitle(getString(recording ? R.string.notification_title : R.string.app_name))
                 .setContentText(text)
                 .setContentIntent(contentIntent)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .setShowWhen(false)
-                .addAction(0, getString(actionTitle), actionIntent)
+                .setCustomContentView(compact)
+                .setCustomBigContentView(expanded)
                 .build();
+    }
+
+    private void bindContentView(RemoteViews views, String actionTitle,
+                                 PendingIntent actionIntent, PendingIntent contentIntent) {
+        views.setTextViewText(R.id.notification_action, actionTitle);
+        views.setOnClickPendingIntent(R.id.notification_action, actionIntent);
+        views.setOnClickPendingIntent(R.id.notification_root, contentIntent);
+    }
+
+    private PendingIntent actionPendingIntent(boolean recording) {
+        if (recording) {
+            Intent stopIntent = new Intent(this, RecordingService.class).setAction(ACTION_STOP);
+            return PendingIntent.getService(this, 1, stopIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        }
+        Intent startIntent = new Intent(this, QuickLaunchActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return PendingIntent.getActivity(this, 2, startIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private PendingIntent contentPendingIntent() {
+        Intent openIntent = new Intent(this, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(this, 0, openIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     private void acquireWakeLock() {

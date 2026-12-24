@@ -62,7 +62,7 @@ There are three entry points, and all of them use the mode last selected in the 
 ### 1. Persistent notification
 
 After you open the app once, pull down the notification list and you will see a TFRecord notification with a
-**Start recording** button.
+**Start recording** button — the button is visible and tappable without expanding the notification first.
 
 - Tap it to start recording without opening the app.
 - While recording, the notification turns into "Recording · timer · current mode" and the button becomes

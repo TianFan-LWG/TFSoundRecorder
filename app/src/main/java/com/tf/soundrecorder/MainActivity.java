@@ -235,12 +235,13 @@ public class MainActivity extends Activity implements RecorderState.Listener {
             return;
         }
         selectMode(selected);
+        // 让常驻通知里的模式名称跟着变
+        startQuickService(RecordingService.ACTION_REFRESH);
     }
 
     private void selectMode(int selected) {
         mode = selected;
         Prefs.setMode(this, selected);
-        startQuickService(RecordingService.ACTION_REFRESH);
         for (int i = 0; i < modeCards.size(); i++) {
             modeCards.get(i).setSelected(i == selected);
         }
