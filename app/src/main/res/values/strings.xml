@@ -85,6 +85,8 @@
     <string name="notification_quick_ready">%1$s · 就绪</string>
     <string name="notification_recording">%1$s · %2$s</string>
     <string name="notification_hint">点右侧按钮即可开始或停止录音。录系统声音时，系统会再弹一次授权窗，点「开始」即可。</string>
+    <string name="notification_hint_short">点右侧按钮开始，再点停止</string>
+    <string name="notification_channel_desc">常驻的快捷录音按钮会显示在通知面板顶部</string>
 
     <string name="status_saving">正在保存…</string>
     <string name="status_starting">正在启动…</string>

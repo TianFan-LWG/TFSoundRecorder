@@ -85,6 +85,8 @@
     <string name="notification_quick_ready">%1$s · ready</string>
     <string name="notification_recording">%1$s · %2$s</string>
     <string name="notification_hint">Tap the button on the right to start or stop. For system audio, Android asks once more for permission — just tap Start.</string>
+    <string name="notification_hint_short">Tap to start, tap again to stop</string>
+    <string name="notification_channel_desc">Keeps the quick record button at the top of the notification panel</string>
 
     <string name="status_saving">Saving…</string>
     <string name="status_starting">Starting…</string>

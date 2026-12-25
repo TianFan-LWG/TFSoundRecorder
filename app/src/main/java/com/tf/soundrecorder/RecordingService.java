@@ -8,6 +8,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.content.res.Configuration;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
@@ -45,7 +46,7 @@ public class RecordingService extends Service {
     public static final String EXTRA_RESULT_CODE = "extra_result_code";
     public static final String EXTRA_RESULT_DATA = "extra_result_data";
 
-    private static final String CHANNEL_ID = "recording";
+    private static final String CHANNEL_ID = "recorder_quick_v2";
     private static final int NOTIFICATION_ID = 1001;
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -422,9 +423,13 @@ public class RecordingService extends Service {
     }
 
     private void createChannel() {
+        // 渠道一旦创建，重要性就不能再改，所以升级时换新 id 并删掉旧渠道
+        notificationManager.deleteNotificationChannel("recording");
+
         NotificationChannel channel = new NotificationChannel(
-                CHANNEL_ID, getString(R.string.notification_channel), NotificationManager.IMPORTANCE_LOW);
+                CHANNEL_ID, getString(R.string.notification_channel), NotificationManager.IMPORTANCE_DEFAULT);
         channel.setShowBadge(false);
+        channel.setDescription(getString(R.string.notification_channel_desc));
         notificationManager.createNotificationChannel(channel);
     }
 
@@ -434,32 +439,45 @@ public class RecordingService extends Service {
      */
     private Notification buildNotification(String text) {
         boolean recording = active;
-        String actionTitle = getString(recording ? R.string.notification_stop : R.string.notification_start);
+        int actionTitle = recording ? R.string.notification_stop : R.string.notification_start;
         PendingIntent actionIntent = actionPendingIntent(recording);
         PendingIntent contentIntent = contentPendingIntent();
 
         RemoteViews compact = new RemoteViews(getPackageName(), R.layout.notification_recorder);
         RemoteViews expanded = new RemoteViews(getPackageName(), R.layout.notification_recorder_big);
-        bindContentView(compact, actionTitle, actionIntent, contentIntent);
-        bindContentView(expanded, actionTitle, actionIntent, contentIntent);
-        compact.setTextViewText(R.id.notification_text, text);
-        expanded.setTextViewText(R.id.notification_text, text);
+        bindContentView(compact, text, getString(R.string.notification_hint_short),
+                getString(actionTitle), actionIntent, contentIntent);
+        bindContentView(expanded, text, getString(R.string.notification_hint),
+                getString(actionTitle), actionIntent, contentIntent);
 
-        return new Notification.Builder(this, CHANNEL_ID)
+        Notification.Builder builder = new Notification.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(getString(recording ? R.string.notification_title : R.string.app_name))
                 .setContentText(text)
                 .setContentIntent(contentIntent)
+                .setCategory(Notification.CATEGORY_SERVICE)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setOngoing(true)
+                .setAutoCancel(false)
                 .setOnlyAlertOnce(true)
                 .setShowWhen(false)
                 .setCustomContentView(compact)
-                .setCustomBigContentView(expanded)
-                .build();
+                .setCustomBigContentView(expanded);
+        if (Build.VERSION.SDK_INT >= 31) {
+            // 不让系统把前台服务通知延迟十秒再显示
+            builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
+        }
+        return builder.build();
     }
 
-    private void bindContentView(RemoteViews views, String actionTitle,
+    private void bindContentView(RemoteViews views, String text, String hint, String actionTitle,
                                  PendingIntent actionIntent, PendingIntent contentIntent) {
+        boolean night = (getResources().getConfiguration().uiMode
+                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        views.setTextViewText(R.id.notification_text, text);
+        views.setTextColor(R.id.notification_text, night ? 0xFFE8EAED : 0xFF3C4043);
+        views.setTextViewText(R.id.notification_hint, hint);
+        views.setTextColor(R.id.notification_hint, night ? 0xFF9AA0A6 : 0xFF5F6368);
         views.setTextViewText(R.id.notification_action, actionTitle);
         views.setOnClickPendingIntent(R.id.notification_action, actionIntent);
         views.setOnClickPendingIntent(R.id.notification_root, contentIntent);

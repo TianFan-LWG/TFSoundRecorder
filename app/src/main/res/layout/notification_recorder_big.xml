@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 通知展开状态下的内容：状态、补充说明与按钮 -->
+<!-- 通知展开状态：两行状态 + 说明 + 按钮 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/notification_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
     android:gravity="center_vertical"
+    android:orientation="horizontal"
     android:paddingTop="6dp"
     android:paddingBottom="6dp">
 
@@ -20,9 +20,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
-            android:maxLines="2"
-            android:textColor="#8E8E93"
-            android:textSize="14sp" />
+            android:maxLines="1"
+            android:textSize="14sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/notification_hint"
@@ -30,8 +30,6 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="3dp"
             android:lineSpacingExtra="2dp"
-            android:text="@string/notification_hint"
-            android:textColor="#6E7787"
             android:textSize="11sp" />
     </LinearLayout>
 
@@ -42,7 +40,7 @@
         android:layout_marginStart="12dp"
         android:background="@drawable/bg_notification_button"
         android:gravity="center"
-        android:minWidth="88dp"
+        android:minWidth="76dp"
         android:paddingStart="18dp"
         android:paddingTop="10dp"
         android:paddingEnd="18dp"
